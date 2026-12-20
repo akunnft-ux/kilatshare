@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KilatShare — Transfer File Lokal Cepat</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #263449;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --ok: #22c55e;
+      --danger: #ef4444;
+      --border: #334155;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 16px;
+      min-height: 100vh;
+    }
+    .wrap { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 4px 2px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+    h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; }
+    .badge {
+      font-size: 0.78rem; color: var(--muted); background: var(--card);
+      border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px;
+    }
+    .card h2 { font-size: 1rem; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .laptop-grid { display: grid; grid-template-columns: 168px 1fr; gap: 16px; align-items: center; }
+    @media (max-width: 560px) { .laptop-grid { grid-template-columns: 1fr; justify-items: center; text-align: center; } }
+    .qr-box {
+      background: #fff; padding: 8px; border-radius: 12px; width: 168px; height: 168px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .qr-box img { width: 152px; height: 152px; display: block; }
+    .url-box {
+      display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0 12px;
+    }
+    .url-text {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      background: var(--bg); border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 10px; font-size: 0.95rem; color: var(--accent);
+      word-break: break-all;
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    button, .btn {
+      cursor: pointer; border: 1px solid var(--border); background: var(--card-2);
+      color: var(--text); padding: 8px 14px; border-radius: 10px; font-size: 0.9rem;
+      font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+    button:hover, .btn:hover { background: #334155; }
+    button:active { transform: scale(0.98); }
+    .btn-primary { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #0369a1; }
+    .btn-danger { background: rgba(239,68,68,0.14); border-color: rgba(239,68,68,0.4); color: #fca5a5; }
+    .btn-danger:hover { background: rgba(239,68,68,0.28); }
+    select, input[type="text"], textarea {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 10px; font-size: 0.9rem; font-family: inherit;
+    }
+    .dropzone {
+      border: 2px dashed var(--border); border-radius: 12px; padding: 24px 16px;
+      text-align: center; cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease;
+      background: rgba(15, 23, 42, 0.45);
+    }
+    .dropzone.drag { border-color: var(--accent); background: rgba(56, 189, 248, 0.1); }
+    .dropzone p { color: var(--muted); font-size: 0.88rem; margin-top: 6px; }
+    #fileInput { display: none; }
+    .progress-wrap { margin-top: 12px; display: none; }
+    .progress-bar-bg {
+      width: 100%; height: 10px; background: var(--bg); border-radius: 999px; overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent-dark), var(--accent)); transition: width 0.1s linear; }
+    .progress-meta { display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--muted); margin-top: 6px; }
+    .file-list { display: flex; flex-direction: column; gap: 8px; }
+    .file-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .file-info { min-width: 0; flex: 1; }
+    .file-name { font-weight: 600; font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-meta { font-size: 0.78rem; color: var(--muted); }
+    .file-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .note-form { display: flex; gap: 8px; margin-bottom: 10px; }
+    .note-form input { flex: 1; }
+    .note-item {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 12px; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+      margin-bottom: 6px;
+    }
+    .note-text { font-size: 0.9rem; word-break: break-word; flex: 1; }
+    .note-meta { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+    .empty { color: var(--muted); font-size: 0.88rem; text-align: center; padding: 14px 0; }
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; border: 1px solid var(--accent); color: var(--text);
+      padding: 8px 16px; border-radius: 999px; font-size: 0.88rem;
+      display: none; z-index: 50; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    .pin-banner {
+      display: none; background: var(--card); border: 1px solid var(--accent);
+      border-radius: var(--radius); padding: 18px; text-align: center;
+    }
+    .pin-banner input { width: 140px; text-align: center; font-size: 1.2rem; letter-spacing: 0.25em; margin: 10px 6px; }
+    .pin-pill {
+      font-family: ui-monospace, monospace; background: rgba(56,189,248,0.16);
+      border: 1px solid var(--accent); color: var(--accent); padding: 3px 10px; border-radius: 8px;
+      font-size: 0.9rem; font-weight: 700;
+    }
+    .hidden { display: none !important; }
+    .muted-small { font-size: 0.8rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="dot"></div>
+        <h1>KilatShare</h1>
+      </div>
+      <span class="badge" id="modeBadge">Hotspot / Wi-Fi Lokal</span>
+    </header>
+
+    <!-- Panel PIN untuk HP jika diaktifkan -->
+    <div class="pin-banner" id="pinPrompt">
+      <h2 style="justify-content:center;">Masukkan PIN 4 Digit</h2>
+      <p class="muted-small">Lihat kode PIN yang tampil di layar laptop.</p>
+      <div>
+        <input type="text" id="pinInput" maxlength="4" inputmode="numeric" placeholder="0000" />
+        <button class="btn-primary" onclick="submitPin()">Masuk</button>
+      </div>
+    </div>
+
+    <!-- Panel Kontrol Laptop (hanya muncul di 127.0.0.1) -->
+    <div class="card hidden" id="laptopPanel">
+      <h2>
+        <span>Hubungkan HP (Scan QR Code)</span>
+        <span id="pinStatusWrap" class="hidden">PIN: <span class="pin-pill" id="pinDisplay"></span></span>
+      </h2>
+      <div class="laptop-grid">
+        <div class="qr-box">
+          <img id="qrImg" src="/api/qr" alt="QR Code KilatShare" />
+        </div>
+        <div>
+          <p class="muted-small">Pastikan HP dan laptop berada di <b>Hotspot HP</b> atau <b>Wi-Fi yang sama</b>, lalu scan QR atau buka alamat ini di browser HP:</p>
+          <div class="url-box">
+            <span class="url-text" id="lanUrl">Memuat...</span>
+            <button onclick="copyText(currentLanUrl, 'Link disalin!')">Salin Link</button>
+          </div>
+          <div id="ipSelectWrap" class="hidden" style="margin-bottom:10px;">
+            <label class="muted-small">Pilih jaringan: </label>
+            <select id="ipSelect" onchange="changeIP(this.value)"></select>
+          </div>
+          <div class="btn-row">
+            <button onclick="openFolder()">Buka Folder</button>
+            <button id="pinToggleBtn" onclick="togglePin()">Aktifkan PIN</button>
+            <button class="btn-danger" onclick="shutdownServer()">Matikan</button>
+          </div>
+          <p class="muted-small" style="margin-top:8px;">Folder penyimpanan: <code id="shareDirText"></code></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Area Kirim File (2 Arah) -->
+    <div class="card" id="mainApp">
+      <h2>
+        <span>Kirim File</span>
+        <button class="btn-primary" onclick="document.getElementById('fileInput').click()">+ Pilih File</button>
+      </h2>
+      <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+        <strong>Ketuk untuk pilih file atau tarik &amp; lepas ke sini</strong>
+        <p>Mendukung foto, video besar, PDF, ZIP, dan banyak file sekaligus (streaming langsung ke disk).</p>
+      </div>
+      <input type="file" id="fileInput" multiple />
+
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-bar-bg"><div class="progress-bar" id="progressBar"></div></div>
+        <div class="progress-meta">
+          <span id="progressText">Mengirim...</span>
+          <span id="progressSpeed">0 MB/s</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Daftar File -->
+    <div class="card" id="filesCard">
+      <h2>
+        <span>Daftar File Bersama</span>
+        <button onclick="loadFiles()">Muat Ulang</button>
+      </h2>
+      <div class="file-list" id="fileList">
+        <div class="empty">Memuat daftar file...</div>
+      </div>
+    </div>
+
+    <!-- Kirim Teks / Link Cepat -->
+    <div class="card" id="notesCard">
+      <h2><span>Kirim Teks / Link Cepat</span></h2>
+      <form class="note-form" onsubmit="sendNote(event)">
+        <input type="text" id="noteInput" placeholder="Tempel teks atau link lalu tekan Kirim..." />
+        <button class="btn-primary" type="submit">Kirim</button>
+      </form>
+      <div id="noteList"><div class="empty">Belum ada teks atau link.</div></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let currentPin = new URLSearchParams(location.search).get('pin') || localStorage.getItem('kilatshare_pin') || '';
+    let pinEnabled = false;
+    let isLocal = false;
+    let currentLanUrl = '';
+
+    if (new URLSearchParams(location.search).get('pin')) {
+      localStorage.setItem('kilatshare_pin', currentPin);
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.style.display = 'none', 2400);
+    }
+
+    function authHeaders(extra = {}) {
+      const h = { ...extra };
+      if (currentPin) h['X-Pin'] = currentPin;
+      return h;
+    }
+
+    function formatSize(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      const units = ['KB', 'MB', 'GB', 'TB'];
+      let v = bytes / 1024;
+      let i = 0;
+      while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+      return v.toFixed(v >= 10 ? 1 : 2) + ' ' + units[i];
+    }
+
+    function copyText(text, msg = 'Disalin!') {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => showToast(msg));
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(msg);
+      }
+    }
+
+    async function loadInfo() {
+      try {
+        const res = await fetch('/api/info');
+        const info = await res.json();
+        isLocal = info.isLocal;
+        pinEnabled = info.pinEnabled;
+        currentLanUrl = info.lanUrl;
+
+        document.getElementById('modeBadge').textContent = isLocal ? 'Mode Laptop (Server)' : 'Mode HP (Terhubung)';
+
+        if (isLocal) {
+          document.getElementById('laptopPanel').classList.remove('hidden');
+          document.getElementById('lanUrl').textContent = info.lanUrl;
+          document.getElementById('shareDirText').textContent = info.shareDir;
+          document.getElementById('qrImg').src = '/api/qr?t=' + Date.now();
+
+          const selWrap = document.getElementById('ipSelectWrap');
+          const sel = document.getElementById('ipSelect');
+          if (info.ips && info.ips.length > 1) {
+            selWrap.classList.remove('hidden');
+            sel.innerHTML = info.ips.map(ip => `<option value="${ip}" ${ip === info.activeIp ? 'selected' : ''}>${ip}</option>`).join('');
+          } else {
+            selWrap.classList.add('hidden');
+          }
+
+          updatePinUI(info.pinEnabled, info.pin);
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function updatePinUI(enabled, pin) {
+      pinEnabled = enabled;
+      const btn = document.getElementById('pinToggleBtn');
+      const wrap = document.getElementById('pinStatusWrap');
+      const disp = document.getElementById('pinDisplay');
+      if (enabled) {
+        btn.textContent = 'Matikan PIN';
+        wrap.classList.remove('hidden');
+        disp.textContent = pin;
+      } else {
+        btn.textContent = 'Aktifkan PIN';
+        wrap.classList.add('hidden');
+        disp.textContent = '';
+      }
+      document.getElementById('qrImg').src = '/api/qr?t=' + Date.now();
+    }
+
+    async function togglePin() {
+      const res = await fetch('/api/pin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled: !pinEnabled })
+      });
+      const data = await res.json();
+      updatePinUI(data.pinEnabled, data.pin);
+      showToast(data.pinEnabled ? 'PIN diaktifkan: ' + data.pin : 'PIN dimatikan');
+    }
+
+    async function changeIP(ip) {
+      const res = await fetch('/api/select-ip', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ip })
+      });
+      const data = await res.json();
+      currentLanUrl = data.lanUrl;
+      document.getElementById('lanUrl').textContent = data.lanUrl;
+      document.getElementById('qrImg').src = '/api/qr?t=' + Date.now();
+    }
+
+    function submitPin() {
+      const val = document.getElementById('pinInput').value.trim();
+      if (!val) return;
+      currentPin = val;
+      localStorage.setItem('kilatshare_pin', val);
+      document.getElementById('pinPrompt').style.display = 'none';
+      loadFiles();
+      loadNotes();
+    }
+
+    async function loadFiles() {
+      try {
+        const res = await fetch('/api/files', { headers: authHeaders() });
+        if (res.status === 401) {
+          document.getElementById('pinPrompt').style.display = 'block';
+          return;
+        }
+        document.getElementById('pinPrompt').style.display = 'none';
+        const data = await res.json();
+        const box = document.getElementById('fileList');
+        if (!data.files || data.files.length === 0) {
+          box.innerHTML = '<div class="empty">Belum ada file. Kirim dari HP atau taruh di folder KilatShare.</div>';
+          return;
+        }
+        box.innerHTML = '';
+        for (const f of data.files) {
+          const enc = encodeURIComponent(f.name);
+          const dlUrl = `/api/download/${enc}` + (currentPin ? `?pin=${encodeURIComponent(currentPin)}` : '');
+
+          const item = document.createElement('div');
+          item.className = 'file-item';
+
+          const info = document.createElement('div');
+          info.className = 'file-info';
+          const nameEl = document.createElement('div');
+          nameEl.className = 'file-name';
+          nameEl.textContent = f.name;
+          const metaEl = document.createElement('div');
+          metaEl.className = 'file-meta';
+          metaEl.textContent = `${formatSize(f.size)} • ${f.modTime}`;
+          info.appendChild(nameEl);
+          info.appendChild(metaEl);
+
+          const actions = document.createElement('div');
+          actions.className = 'file-actions';
+          const dlBtn = document.createElement('a');
+          dlBtn.className = 'btn btn-primary';
+          dlBtn.href = dlUrl;
+          dlBtn.textContent = 'Download';
+          const delBtn = document.createElement('button');
+          delBtn.className = 'btn-danger';
+          delBtn.textContent = 'Hapus';
+          delBtn.onclick = () => deleteFile(f.name);
+
+          actions.appendChild(dlBtn);
+          actions.appendChild(delBtn);
+          item.appendChild(info);
+          item.appendChild(actions);
+          box.appendChild(item);
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function deleteFile(name) {
+      if (!confirm(`Hapus "${name}"?`)) return;
+      const res = await fetch('/api/delete/' + encodeURIComponent(name), {
+        method: 'DELETE',
+        headers: authHeaders()
+      });
+      if (res.ok) {
+        showToast('File dihapus');
+        loadFiles();
+      } else {
+        showToast('Gagal menghapus file');
+      }
+    }
+
+    function uploadFiles(fileList) {
+      if (!fileList || fileList.length === 0) return;
+      const formData = new FormData();
+      let totalBytes = 0;
+      for (const f of fileList) {
+        formData.append('files', f);
+        totalBytes += f.size;
+      }
+
+      const wrap = document.getElementById('progressWrap');
+      const bar = document.getElementById('progressBar');
+      const txt = document.getElementById('progressText');
+      const spd = document.getElementById('progressSpeed');
+      wrap.style.display = 'block';
+      bar.style.width = '0%';
+      txt.textContent = `Mengirim ${fileList.length} file (${formatSize(totalBytes)})...`;
+      spd.textContent = '0 MB/s';
+
+      const start = performance.now();
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/upload');
+      if (currentPin) xhr.setRequestHeader('X-Pin', currentPin);
+
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable) {
+          const pct = Math.min(100, Math.round((e.loaded / e.total) * 100));
+          bar.style.width = pct + '%';
+          const elapsed = Math.max(0.1, (performance.now() - start) / 1000);
+          const mbps = (e.loaded / (1024 * 1024)) / elapsed;
+          txt.textContent = `${pct}% (${formatSize(e.loaded)} / ${formatSize(e.total)})`;
+          spd.textContent = mbps.toFixed(1) + ' MB/s';
+        }
+      };
+
+      xhr.onload = () => {
+        if (xhr.status === 200) {
+          bar.style.width = '100%';
+          txt.textContent = 'Selesai terkirim!';
+          showToast('File berhasil dikirim!');
+          loadFiles();
+        } else if (xhr.status === 401) {
+          document.getElementById('pinPrompt').style.display = 'block';
+          showToast('PIN salah');
+        } else {
+          txt.textContent = 'Gagal upload.';
+          showToast('Gagal upload file');
+        }
+        document.getElementById('fileInput').value = '';
+        setTimeout(() => { wrap.style.display = 'none'; }, 2500);
+      };
+
+      xhr.onerror = () => {
+        txt.textContent = 'Koneksi terputus.';
+        showToast('Gagal terhubung ke laptop');
+      };
+
+      xhr.send(formData);
+    }
+
+    async function loadNotes() {
+      try {
+        const res = await fetch('/api/notes', { headers: authHeaders() });
+        if (!res.ok) return;
+        const data = await res.json();
+        const box = document.getElementById('noteList');
+        if (!data.notes || data.notes.length === 0) {
+          box.innerHTML = '<div class="empty">Belum ada teks atau link.</div>';
+          return;
+        }
+        box.innerHTML = '';
+        for (const n of data.notes) {
+          const row = document.createElement('div');
+          row.className = 'note-item';
+          const left = document.createElement('div');
+          left.style.flex = '1';
+          const txt = document.createElement('div');
+          txt.className = 'note-text';
+          txt.textContent = n.text;
+          const meta = document.createElement('div');
+          meta.className = 'note-meta';
+          meta.textContent = `${n.sender} • ${n.created}`;
+          left.appendChild(txt);
+          left.appendChild(meta);
+
+          const copyBtn = document.createElement('button');
+          copyBtn.textContent = 'Salin';
+          copyBtn.onclick = () => copyText(n.text, 'Teks disalin!');
+
+          row.appendChild(left);
+          row.appendChild(copyBtn);
+          box.appendChild(row);
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function sendNote(e) {
+      e.preventDefault();
+      const input = document.getElementById('noteInput');
+      const text = input.value.trim();
+      if (!text) return;
+      const res = await fetch('/api/notes', {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ text })
+      });
+      if (res.ok) {
+        input.value = '';
+        showToast('Teks terkirim!');
+        loadNotes();
+      }
+    }
+
+    function openFolder() { fetch('/api/open-folder', { method: 'POST' }); }
+    function shutdownServer() {
+      if (!confirm('Matikan KilatShare sekarang?')) return;
+      fetch('/api/shutdown', { method: 'POST' }).then(() => {
+        document.body.innerHTML = '<div style="text-align:center;padding:60px;font-family:sans-serif;color:#f1f5f9;"><h2>KilatShare dimatikan</h2><p style="color:#94a3b8;margin-top:8px;">Kamu bisa menutup tab browser ini.</p></div>';
+      });
+    }
+
+    const dz = document.getElementById('dropzone');
+    const fi = document.getElementById('fileInput');
+    fi.addEventListener('change', () => uploadFiles(fi.files));
+    ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('drag'); }));
+    ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drag'); }));
+    dz.addEventListener('drop', e => uploadFiles(e.dataTransfer.files));
+
+    loadInfo().then(() => { loadFiles(); loadNotes(); });
+    setInterval(() => { loadFiles(); loadNotes(); }, 5000);
+  </script>
+</body>
+</html>

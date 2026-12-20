@@ -1,0 +1,47 @@
+name: Build KilatShare (Windows 11 & Lubuntu)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+
+      - name: Download dependencies
+        run: go mod tidy
+
+      - name: Build Windows 11 (x64)
+        env:
+          GOOS: windows
+          GOARCH: amd64
+          CGO_ENABLED: '0'
+        run: go build -ldflags="-s -w" -o dist/KilatShare-Windows-x64.exe .
+
+      - name: Build Lubuntu / Linux (x64)
+        env:
+          GOOS: linux
+          GOARCH: amd64
+          CGO_ENABLED: '0'
+        run: go build -ldflags="-s -w" -o dist/KilatShare-Lubuntu-x64 .
+
+      - name: Upload Windows binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: KilatShare-Windows-11
+          path: dist/KilatShare-Windows-x64.exe
+
+      - name: Upload Lubuntu binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: KilatShare-Lubuntu
+          path: dist/KilatShare-Lubuntu-x64
